@@ -1,0 +1,7 @@
+/* Global styles for the whole app. */
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: #f7f7f9;
+  color: #111827;
+}

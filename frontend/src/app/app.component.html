@@ -1,0 +1,113 @@
+<!-- app.component.html - Layout of the single page.
+     {{ x }}        shows a value
+     [prop]="x"     sets a property from code
+     (event)="f()"  calls code when something happens
+     @if / @for     show something conditionally / once per item -->
+
+<!-- ===== Top bar: title, mode badge, user name, sign out ===== -->
+<header>
+  <h1>Study Buddy</h1>
+  <!-- Yellow badge in dummy mode, blue in Azure mode -->
+  <span class="mode" [class.dummy]="auth.isDummy">{{ auth.isDummy ? 'Dummy mode' : 'Azure mode' }}</span>
+  <span class="spacer"></span>
+  @if (auth.userName(); as name) {
+    <span>{{ name }}</span>
+    <!-- Sign out only exists in Azure mode -->
+    @if (!auth.isDummy) {
+      <button type="button" (click)="auth.signOut()">Sign out</button>
+    }
+  }
+</header>
+
+<!-- ===== Three possible screens: loading, sign in, or the app ===== -->
+@if (!auth.ready()) {
+  <p class="center">Loading...</p>
+} @else if (!auth.signedIn) {
+  <!-- Only reachable in Azure mode, before signing in -->
+  <div class="center">
+    <p>Sign in with your Microsoft account to use Study Buddy.</p>
+    <button type="button" (click)="auth.signIn()">Sign in</button>
+  </div>
+} @else {
+  <main>
+    <!-- ===== Left panel: upload + document list ===== -->
+    <section class="panel docs">
+      <h2>Your notes</h2>
+
+      <!-- The real file input is hidden; clicking the label opens the file picker -->
+      <label class="upload">
+        {{ uploading() ? 'Uploading...' : 'Upload .txt or .md' }}
+        <input type="file" accept=".txt,.md" (change)="onFileSelected($event)" [disabled]="uploading()" />
+      </label>
+
+      <!-- One line per document, with its status -->
+      <ul>
+        @for (doc of documents(); track doc.id) {
+          <li>
+            <strong>{{ doc.filename }}</strong>
+            <small [class]="doc.status">{{ doc.status }} · {{ doc.chunk_count }} chunks</small>
+            @if (doc.error) {
+              <small class="failed">{{ doc.error }}</small>
+            }
+          </li>
+        } @empty {
+          <li class="muted">No notes yet. Upload some to start.</li>
+        }
+      </ul>
+
+      <!-- Warnings, e.g. "Could not reach the API" -->
+      @if (notice(); as text) {
+        <p class="notice">{{ text }}</p>
+      }
+    </section>
+
+    <!-- ===== Right panel: chat ===== -->
+    <section class="panel chat">
+      <div class="chat-header">
+        <h2>Ask about your notes</h2>
+        <button type="button" (click)="newConversation()">New conversation</button>
+      </div>
+
+      <!-- Chat bubbles -->
+      <div class="messages">
+        @for (m of messages(); track $index; let i = $index) {
+          <div class="message" [class.user]="m.role === 'user'">
+
+            <!-- The bubble's text: blocked message, error, or the answer ("..." while waiting) -->
+            @if (m.blocked) {
+              <p class="blocked">Blocked by safety check: {{ m.blocked }}</p>
+            } @else if (m.error) {
+              <p class="failed">{{ m.error }}</p>
+            } @else {
+              <p>{{ m.text || '...' }}</p>
+            }
+
+            <!-- Collapsible list of sources used for the answer -->
+            @if (m.sources?.length) {
+              <details>
+                <summary>Sources ({{ m.sources!.length }})</summary>
+                @for (s of m.sources!; track s.n) {
+                  <p class="source">[{{ s.n }}] <em>{{ s.filename }}</em>: {{ s.text }}</p>
+                }
+              </details>
+            }
+
+            <!-- Feedback buttons, once an answer is complete -->
+            @if (m.role === 'assistant' && m.text && !thinking()) {
+              <div class="rating">
+                <button type="button" [disabled]="!!m.rated" [class.chosen]="m.rated === 'up'" (click)="rate(i, 'up')">👍</button>
+                <button type="button" [disabled]="!!m.rated" [class.chosen]="m.rated === 'down'" (click)="rate(i, 'down')">👎</button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Question box. Pressing Enter or clicking Ask calls ask(). -->
+      <form (ngSubmit)="ask()">
+        <input name="question" [(ngModel)]="question" placeholder="e.g. Where does photosynthesis happen?" autocomplete="off" />
+        <button type="submit" [disabled]="thinking()">{{ thinking() ? 'Thinking...' : 'Ask' }}</button>
+      </form>
+    </section>
+  </main>
+}

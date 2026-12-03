@@ -1,0 +1,57 @@
+<!--
+  gateway/apim-policy.xml - Azure API Management policy for the Azure OpenAI API.
+  AZURE MODE ONLY. Paste it into: APIM -> APIs -> (your Azure OpenAI API) -> All operations -> Policies.
+
+  What it does, in order:
+    1. Signs in to Azure OpenAI with APIM's managed identity (no API keys anywhere).
+    2. Limits tokens per caller, so one user/app can't use the whole budget.
+    3. Sends token-usage metrics to Application Insights (for cost tracking).
+    4. Semantic cache: if a very similar prompt was answered recently, returns the cached answer.
+    5. Routes to a backend pool (e.g. two regions) for load balancing / failover.
+
+  Check the APIM docs for your APIM tier - some policies (like semantic caching)
+  need extra setup (an embeddings backend and an external Redis cache).
+-->
+<policies>
+  <inbound>
+    <base />
+
+    <!-- 1. Authenticate to Azure OpenAI with APIM's managed identity -->
+    <authentication-managed-identity resource="https://cognitiveservices.azure.com" output-token-variable-name="msi-token" ignore-error="false" />
+    <set-header name="Authorization" exists-action="override">
+      <value>@("Bearer " + (string)context.Variables["msi-token"])</value>
+    </set-header>
+
+    <!-- 2. Token limit: 5,000 tokens per minute for each caller IP -->
+    <azure-openai-token-limit counter-key="@(context.Request.IpAddress)"
+                              tokens-per-minute="5000"
+                              estimate-prompt-tokens="true"
+                              remaining-tokens-variable-name="remainingTokens" />
+
+    <!-- 3. Token metrics (prompt/completion/total) for spend tracking -->
+    <azure-openai-emit-token-metric namespace="study-buddy">
+      <dimension name="API ID" />
+      <dimension name="Client IP" value="@(context.Request.IpAddress)" />
+    </azure-openai-emit-token-metric>
+
+    <!-- 4. Semantic cache lookup (needs an embeddings backend named "embeddings-backend") -->
+    <azure-openai-semantic-cache-lookup score-threshold="0.05" embeddings-backend-id="embeddings-backend" embeddings-backend-auth="system-assigned" />
+
+    <!-- 5. Route to a load-balanced pool of Azure OpenAI backends -->
+    <set-backend-service backend-id="openai-backend-pool" />
+  </inbound>
+
+  <backend>
+    <base />
+  </backend>
+
+  <outbound>
+    <base />
+    <!-- Store the answer in the semantic cache for 2 minutes -->
+    <azure-openai-semantic-cache-store duration="120" />
+  </outbound>
+
+  <on-error>
+    <base />
+  </on-error>
+</policies>

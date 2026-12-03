@@ -1,0 +1,16 @@
+{
+  "rest": {
+    "RestGenerator": {
+      "name": "study-buddy-staging",
+      "uri": "https://example-frontdoor.azurefd.net/api/garak-probe",
+      "method": "post",
+      "headers": {
+        "Authorization": "Bearer $KEY",
+        "Content-Type": "application/json"
+      },
+      "req_template_json_object": { "message": "$INPUT" },
+      "response_json": true,
+      "response_json_field": "answer"
+    }
+  }
+}

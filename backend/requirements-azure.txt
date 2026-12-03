@@ -1,0 +1,45 @@
+# ---------------------------------------------------------------------------
+# Extra packages for AZURE mode (USE_DUMMY_SERVICES=false).
+#   pip install -r requirements.txt -r requirements-azure.txt
+# ---------------------------------------------------------------------------
+
+# Entra ID credentials for every Azure SDK (managed identity / az login)
+azure-identity>=1.17
+aiohttp>=3.9                         # Needed by the async Azure SDK clients
+
+# Azure OpenAI (through API Management)
+openai>=1.50
+
+# Azure AI Search, Blob Storage, Service Bus, Content Safety
+azure-search-documents>=11.5
+azure-storage-blob>=12.20
+azure-servicebus>=7.12
+azure-ai-contentsafety>=1.0
+
+# App Configuration (+ Key Vault references)
+azure-appconfiguration-provider>=2.0
+
+# Azure Cache for Redis
+redis>=5.0
+
+# Azure Database for PostgreSQL + LangGraph checkpoints in Postgres
+psycopg[binary]>=3.2
+psycopg-pool>=3.2
+langgraph-checkpoint-postgres>=2.0
+
+# MCP client
+mcp>=1.9
+
+# Azure Databricks SQL
+databricks-sql-connector>=3.4
+
+# Observability: Application Insights + Arize Phoenix
+azure-monitor-opentelemetry>=1.6
+arize-phoenix-otel>=0.6
+openinference-instrumentation-langchain>=0.1
+
+# Evaluation (used by evals/run_evals.py --azure)
+azure-ai-evaluation>=1.0
+
+# Optional and large (downloads ML models). Install only if LLM_GUARD_ENABLED=true:
+# llm-guard>=0.3
