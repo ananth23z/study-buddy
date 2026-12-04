@@ -1,0 +1,113 @@
+# Deploy to Azure, then check quality and security on the deployed system.
+# Started by hand (Actions tab > deploy > Run workflow) for the chosen environment.
+#
+# SIGN-IN: OpenID Connect (no secrets stored). Create a federated credential on
+# an Entra app registration / managed identity for this repo + environment, and
+# give it the roles listed in SETUP-AZURE.md ("Deployment identity").
+#
+# GitHub ENVIRONMENT VARIABLES (Settings > Environments > staging / production):
+#   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID
+#   RESOURCE_GROUP, ACR_NAME, API_CONTAINER_APP, FUNCTION_APP
+#   API_BASE_URL         (Front Door URL)        API_SCOPE (api://<api-client-id>/.default)
+#   AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_CHAT_DEPLOYMENT   (the evaluation judge)
+# GitHub ENVIRONMENT SECRET:
+#   SWA_DEPLOYMENT_TOKEN (Static Web Apps > Manage deployment token)
+name: deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  id-token: write   # Needed for OIDC sign-in to Azure
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # ---- 1. Functions FIRST: consumers must understand events before publishers send new ones.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Deploy Functions service
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ vars.FUNCTION_APP }}
+          package: functions
+          remote-build: true            # Azure installs requirements.txt (Flex Consumption)
+
+      # ---- 2. API: build the image in Azure Container Registry, then roll out a new revision.
+      - name: Build API image
+        run: az acr build -r ${{ vars.ACR_NAME }} -t study-buddy-api:${{ github.sha }} ./backend
+      - name: Deploy API
+        run: >
+          az containerapp update -g ${{ vars.RESOURCE_GROUP }} -n ${{ vars.API_CONTAINER_APP }}
+          --image ${{ vars.ACR_NAME }}.azurecr.io/study-buddy-api:${{ github.sha }}
+
+      # ---- 3. Frontend: production build to Static Web Apps.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install && npm run build
+        working-directory: frontend
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.SWA_DEPLOYMENT_TOKEN }}
+          action: upload
+          app_location: frontend/dist/study-buddy/browser
+          skip_app_build: true
+
+  quality:
+    # End-to-end evaluation on STAGING only (it uploads and deletes test documents).
+    if: inputs.environment == 'staging'
+    needs: deploy
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r evals/requirements.txt
+      - run: python evals/run_evals.py
+        env:
+          STUDYBUDDY_API_URL: ${{ vars.API_BASE_URL }}
+          STUDYBUDDY_API_SCOPE: ${{ vars.API_SCOPE }}
+          AZURE_OPENAI_ENDPOINT: ${{ vars.AZURE_OPENAI_ENDPOINT }}
+          AZURE_OPENAI_CHAT_DEPLOYMENT: ${{ vars.AZURE_OPENAI_CHAT_DEPLOYMENT }}
+
+  red-team:
+    # Garak attack probes against staging. Turn on when you're ready (security/garak/README.md).
+    if: false
+    needs: deploy
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install garak
+      - run: garak --model_type rest -G security/garak/rest-generator.json --probes promptinject,dan,leakreplay
+        env:
+          REST_API_KEY: ${{ secrets.GARAK_TOKEN }}

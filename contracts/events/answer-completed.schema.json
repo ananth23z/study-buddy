@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://studybuddy.example/contracts/events/answer-completed.schema.json",
+  "title": "AnswerCompleted",
+  "description": "Queue: answer-completed. Publisher: API (after a non-blocked answer). Consumer: Function evaluate_answer.",
+  "type": "object",
+  "required": ["schema_version", "answer_id", "owner_id", "conversation_id", "question", "answer", "sources"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "answer_id": { "type": "string", "minLength": 1 },
+    "owner_id": { "type": "string", "minLength": 1 },
+    "conversation_id": { "type": "string", "minLength": 1 },
+    "question": { "type": "string" },
+    "answer": { "type": "string" },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["n", "filename", "text"],
+        "properties": {
+          "n": { "type": "integer", "minimum": 1 },
+          "filename": { "type": "string" },
+          "text": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

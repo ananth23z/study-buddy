@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://studybuddy.example/contracts/events/document-uploaded.schema.json",
+  "title": "DocumentUploaded",
+  "description": "Queue: document-uploaded. Publisher: API. Consumer: Function ingest_document. The file is in Blob Storage and its record exists with status 'queued'.",
+  "type": "object",
+  "required": ["schema_version", "document_id"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "document_id": { "type": "string", "minLength": 1 }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,67 @@
+/* app.component.css - Styles for the page (they only apply to this component). */
+
+/* ===== Top bar ===== */
+header {
+  display: flex;               /* Items in a row */
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  border-bottom: 1px solid #e3e3e8;
+  background: #fff;
+}
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+.spacer { flex: 1; }           /* Pushes the user name to the right */
+
+
+/* ===== Two-column layout: 300px documents panel + the rest for chat ===== */
+main {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 16px;
+  padding: 16px 24px;
+  height: calc(100vh - 70px);  /* Full window height minus the top bar */
+  box-sizing: border-box;
+}
+.panel { background: #fff; border: 1px solid #e3e3e8; border-radius: 8px; padding: 16px; overflow: auto; }
+
+/* ===== Documents panel ===== */
+.upload { display: block; padding: 10px; border: 1px dashed #9ca3af; border-radius: 6px; cursor: pointer; text-align: center; }
+.upload input { display: none; }   /* Hide the ugly default file input */
+.docs ul { list-style: none; padding: 0; }
+.docs li { padding: 8px 0; border-bottom: 1px solid #f0f0f3; display: flex; flex-direction: column; }
+
+/* Document name + delete button on one line */
+.doc-title { display: flex; justify-content: space-between; align-items: center; }
+.delete { border: none; background: none; color: #9ca3af; padding: 2px 6px; }
+.delete:hover { color: #b91c1c; }
+
+/* Status colors */
+.ready { color: #047857; }
+.failed, .blocked { color: #b91c1c; }
+.muted { color: #6b7280; }
+.notice { color: #b45309; }
+
+/* ===== Chat panel ===== */
+.chat { display: flex; flex-direction: column; }      /* Messages grow, question box stays at the bottom */
+.chat-header { display: flex; justify-content: space-between; align-items: center; }
+.messages { flex: 1; overflow: auto; }
+
+/* Bubbles: grey for the AI, blue and right-aligned for the user */
+.message { max-width: 80%; margin: 8px 0; padding: 10px 12px; border-radius: 8px; background: #f3f4f6; white-space: pre-wrap; }
+.message.user { margin-left: auto; background: #dbeafe; }
+.message p { margin: 0; }
+.source { font-size: 13px; color: #4b5563; margin-top: 6px !important; }
+
+/* Feedback buttons: faded until chosen */
+.rating button { background: none; border: none; cursor: pointer; font-size: 16px; opacity: 0.6; }
+.rating button.chosen { opacity: 1; }
+
+/* ===== Question box and buttons ===== */
+form { display: flex; gap: 8px; margin-top: 12px; }
+form input { flex: 1; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; }
+button { padding: 8px 14px; border-radius: 6px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; }
+button[type='submit'] { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+
+/* Loading / sign-in screens */
+.center { text-align: center; margin-top: 80px; }

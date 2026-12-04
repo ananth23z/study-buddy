@@ -1,0 +1,17 @@
+# Secrets - never commit
+.env
+local.settings.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+functions/.python_packages/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+out-tsc/

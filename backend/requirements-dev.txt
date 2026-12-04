@@ -1,0 +1,4 @@
+# Extra packages for tests (not installed in the container image).
+-r requirements.txt
+pytest>=8.3
+jsonschema>=4.23      # Contract tests: events must match contracts/events/*.schema.json

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://studybuddy.example/contracts/events/document-deleted.schema.json",
+  "title": "DocumentDeleted",
+  "description": "Queue: document-deleted. Publisher: API. Consumer: Function delete_document. The record is already deleted; the file and the search chunks must be removed.",
+  "type": "object",
+  "required": ["schema_version", "document_id", "owner_id", "blob_name"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "document_id": { "type": "string", "minLength": 1 },
+    "owner_id": { "type": "string", "minLength": 1 },
+    "blob_name": { "type": "string", "minLength": 1 }
+  },
+  "additionalProperties": false
+}

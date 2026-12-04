@@ -1,0 +1,22 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+
+    "AzureWebJobsStorage__accountName": "examplefuncstorage",
+    "ServiceBusConnection__fullyQualifiedNamespace": "example-bus.servicebus.windows.net",
+    "ServiceBusConnection": "",
+
+    "AZURE_APP_CONFIG_ENDPOINT": "",
+
+    "AZURE_OPENAI_ENDPOINT": "https://example-apim.azure-api.net/",
+    "AZURE_OPENAI_EMBEDDING_DEPLOYMENT": "example-embedding-deployment",
+    "AZURE_OPENAI_CHAT_DEPLOYMENT": "example-chat-deployment",
+    "AZURE_SEARCH_ENDPOINT": "https://example-search.search.windows.net",
+    "AZURE_SEARCH_INDEX": "study-chunks",
+    "AZURE_BLOB_ACCOUNT_URL": "https://examplestorage.blob.core.windows.net",
+    "AZURE_STORAGE_CONNECTION_STRING": "",
+    "AZURE_BLOB_CONTAINER": "uploads",
+    "POSTGRES_DSN": "postgresql://example_user:example_password@example-pg.postgres.database.azure.com:5432/studybuddy?sslmode=require"
+  }
+}
